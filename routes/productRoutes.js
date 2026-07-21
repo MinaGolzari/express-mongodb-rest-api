@@ -14,14 +14,26 @@ router.get("/advanced-report", productController.getAdvancedReport);
 
 router.get("/paginated", productController.getPaginatedProducts);
 
-router.get("/:id", productController.getProductById);
+// validate id before controller
+router.get("/:id",
+    validateObjectId("id"),
+    productController.getProductById
+);
 
 // ---------- Write ----------
 
 router.post("/", productController.createProduct);
 
-router.put("/:id", productController.updateProduct);
 
-router.delete("/:id", productController.deleteProduct);
+router.put("/:id",
+    validateObjectId("id"),
+    productController.updateProduct
+);
+
+
+router.delete("/:id",
+    validateObjectId("id"),
+    productController.deleteProduct
+);
 
 module.exports = router;

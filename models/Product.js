@@ -1,4 +1,5 @@
 const { getDB } = require('../config/db');
+const { ObjectId } = require('mongodb');
 
 class Product {
   static getCollection() {
@@ -10,7 +11,7 @@ class Product {
   }
 
   static async getById(id) {
-    const { ObjectId } = require('mongodb');
+
     return await this.getCollection().findOne({ _id: new ObjectId(id) });
   }
 
@@ -20,7 +21,6 @@ class Product {
   }
 
   static async update(id, updateData) {
-    const { ObjectId } = require('mongodb');
     const result = await this.getCollection().updateOne(
       { _id: new ObjectId(id) },
       { $set: updateData }
@@ -29,7 +29,6 @@ class Product {
   }
 
   static async delete(id) {
-    const { ObjectId } = require('mongodb');
     return await this.getCollection().deleteOne({ _id: new ObjectId(id) });
   }
 }
