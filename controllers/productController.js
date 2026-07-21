@@ -15,24 +15,18 @@ exports.getProducts = async (req, res) => {
 };
 
 exports.createProduct = async (req, res) => {
-  const { error, value } = createProductSchema.validate(req.body, {
-    abortEarly: false,
-    stripUnknown: true
-  });
 
-  if (error) {
-    return res.status(400).json({
-      message: "Validation failed",
-      errors: error.details.map(x => x.message)
-    });
-  }
 
   try {
-    const result = await Product.create(value);
+
+    const result = await Product.create(req.body);
+
+
     res.status(201).json({
       message: "Product created successfully",
       id: result.insertedId
     });
+
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -40,33 +34,23 @@ exports.createProduct = async (req, res) => {
 
 exports.updateProduct = async (req, res) => {
 
-  const { error, value } =
-    updateProductSchema.validate(req.body, {
-      abortEarly: false,
-      stripUnknown: true
-    });
-
-  if (error) {
-
-    return res.status(400).json({
-
-      message: "Validation failed",
-
-      errors: error.details.map(x => x.message)
-
-    });
-
-  }
-
   try {
-    const { id } = req.params;
-    const result = await Product.update(id, value);
+    const result = await Product.update(
+      req.params.id,
+      req.body
+    );
 
     if (result.matchedCount === 0) {
-      return res.status(404).json({ message: "Product not found" });
+
+      return res.status(404).json({
+        message: "Product not found"
+      });
+
     }
 
-    res.json({ message: "Product updated successfully" });
+    res.json({
+      message: "Product updated successfully"
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

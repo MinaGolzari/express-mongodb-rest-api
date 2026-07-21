@@ -22,7 +22,8 @@ const createProductSchema = Joi.object({
         .integer()
         .min(0)
         .default(0)
-});
+})
+    .unknown(false);
 
 const updateProductSchema = Joi.object({
     name: Joi.string()
@@ -42,7 +43,9 @@ const updateProductSchema = Joi.object({
     sold: Joi.number()
         .integer()
         .min(0)
-}).min(1);
+})
+    .min(1)
+    .unknown(false);
 
 module.exports = {
     createProductSchema,

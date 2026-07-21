@@ -22,14 +22,18 @@ router.get("/:id",
 
 // ---------- Write ----------
 
-router.post("/", productController.createProduct);
-
-
-router.put("/:id",
-    validateObjectId("id"),
-    productController.updateProduct
+router.post(
+    "/",
+    validate(createProductSchema),
+    productController.createProduct
 );
 
+router.put(
+    "/:id",
+    validateObjectId("id"),
+    validate(updateProductSchema),
+    productController.updateProduct
+);
 
 router.delete("/:id",
     validateObjectId("id"),
