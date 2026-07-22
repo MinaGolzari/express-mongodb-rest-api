@@ -1,79 +1,83 @@
 const Product = require('../models/Product');
+const AppError = require("../errors/AppError");
+const asyncHandler = require('../middlewares/asyncHandler');
 
-const {
-  createProductSchema,
-  updateProductSchema
-} = require("../validators/productValidator");
+exports.getProducts = asyncHandler(async (req, res) => {
+  const products = await Product.getAll();
+  res.json(products);
+});
 
-exports.getProducts = async (req, res) => {
+exports.getProductById = asyncHandler(async (req, res) => {
+  const product = await Product.getById(req.params.id);
+  if (!product) throw new AppError("Product not found", 404);
+  res.json(product);
+});
+
+exports.createProduct = asyncHandler(async (req, res) => {
+  const result = await Product.create(req.body);
+  res.status(201).json({
+    message: "Product created successfully",
+    id: result.insertedId
+  });
+});
+
+exports.updateProduct = asyncHandler(async (req, res) => {
+  const result = await Product.update(req.params.id, req.body);
+  if (result.matchedCount === 0) throw new AppError("Product not found", 404);
+  res.json({ message: "Product updated successfully" });
+});
+
+exports.deleteProduct = asyncHandler(async (req, res) => {
+  const result = await Product.delete(req.params.id);
+  if (result.deletedCount === 0) throw new AppError("Product not found", 404);
+  res.json({ message: "Product deleted successfully" });
+});
+
+// Reports & Advanced Queries
+exports.getSalesReport = async (req, res) => {
   try {
-    const products = await Product.getAll();
+    const report = await Product.getCollection().aggregate([
+      { $match: { sold: { $gt: 0 } } },
+      {
+        $group: {
+          _id: "$category",
+          totalSold: { $sum: "$sold" },
+          totalRevenue: { $sum: { $multiply: ["$price", "$sold"] } },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { totalRevenue: -1 } }
+    ]).toArray();
+    res.json(report);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.searchProducts = async (req, res) => {
+  try {
+    const { q } = req.query;
+    if (!q) return res.status(400).json({ message: "Search query is required" });
+
+    const products = await Product.getCollection()
+      .find({ $text: { $search: q } })
+      .toArray();
+
     res.json(products);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
 
-exports.createProduct = async (req, res) => {
 
 
-  try {
-
-    const result = await Product.create(req.body);
-
-
-    res.status(201).json({
-      message: "Product created successfully",
-      id: result.insertedId
-    });
-
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-exports.updateProduct = async (req, res) => {
-
-  try {
-    const result = await Product.update(
-      req.params.id,
-      req.body
-    );
-
-    if (result.matchedCount === 0) {
-
-      return res.status(404).json({
-        message: "Product not found"
-      });
-
-    }
-
-    res.json({
-      message: "Product updated successfully"
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-exports.deleteProduct = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const result = await Product.delete(id);
-
-    if (result.deletedCount === 0) {
-      return res.status(404).json({ message: "Product not found" });
-    }
-
-    res.json({ message: "Product deleted successfully" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
 
 exports.getSalesReport = async (req, res) => {
   try {
     const report = await Product.getCollection().aggregate([
+      {
+        $match: { sold: { $gt: 0 } }
+      },
       {
         $group: {
           _id: "$category",
@@ -86,29 +90,6 @@ exports.getSalesReport = async (req, res) => {
     ]).toArray();
 
     res.json(report);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-// جستجوی متنی
-exports.searchProducts = async (req, res) => {
-
-  try {
-    const { q } = req.query;
-    if (!q) {
-
-      return res.status(400).json({
-
-        message: "Search query is required"
-
-      });
-    }
-
-    const products = await Product.getCollection().find({
-      $text: { $search: q }
-    }).toArray();
-    res.json(products);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -173,24 +154,4 @@ exports.getAdvancedReport = async (req, res) => {
   }
 };
 
-exports.getProductById = async (req, res) => {
-  try {
 
-    const product = await Product.getById(req.params.id);
-
-    if (!product) {
-      return res.status(404).json({
-        message: "Product not found"
-      });
-    }
-
-    res.json(product);
-
-  } catch (err) {
-
-    res.status(500).json({
-      error: err.message
-    });
-
-  }
-};
