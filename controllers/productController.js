@@ -103,36 +103,71 @@ exports.getSalesReport = async (req, res) => {
 // Pagination + Filter
 exports.getPaginatedProducts = async (req, res) => {
   try {
-    const { page = 1, limit = 10, category, minPrice, maxPrice } = req.query;
+    const { 
+      page = 1, 
+      limit = 10, 
+      category, 
+      minPrice, 
+      maxPrice,
+      sortBy = "price",
+      sortOrder = "desc",
+      search
+    } = req.query;
 
+    // Query construction
     const query = {};
+
     if (category) query.category = category;
+    
     if (minPrice || maxPrice) {
       query.price = {};
       if (minPrice) query.price.$gte = Number(minPrice);
       if (maxPrice) query.price.$lte = Number(maxPrice);
     }
 
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { category: { $regex: search, $options: "i" } }
+      ];
+    }
+
+    // Sorting
+    const sortOptions = {};
+    sortOptions[sortBy] = sortOrder === "asc" ? 1 : -1;
+
+    // Pagination
+    const skip = (Number(page) - 1) * Number(limit);
+    const limitNum = Math.min(Math.max(Number(limit), 1), 50); // max 50 per page
+
     const products = await Product.getCollection()
       .find(query)
-      .sort({ price: -1 })
-      .skip((page - 1) * Number(limit))
-      .limit(Number(limit))
+      .sort(sortOptions)
+      .skip(skip)
+      .limit(limitNum)
       .toArray();
 
     const total = await Product.getCollection().countDocuments(query);
 
     res.json({
-      products,
+      success: true,
+      data: products,
       pagination: {
         page: Number(page),
-        limit: Number(limit),
+        limit: limitNum,
         total,
-        pages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limitNum),
+        hasNext: Number(page) < Math.ceil(total / limitNum),
+        hasPrev: Number(page) > 1
+      },
+      filters: { category, minPrice, maxPrice, search }
     });
+
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ 
+      success: false, 
+      error: err.message 
+    });
   }
 };
 
