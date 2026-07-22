@@ -57,18 +57,23 @@ exports.getSalesReport = async (req, res) => {
 exports.searchProducts = async (req, res) => {
   try {
     const { q } = req.query;
-    if (!q) return res.status(400).json({ message: "Search query is required" });
+    if (!q) {
+      return res.status(400).json({ message: "Search query is required" });
+    }
 
-    const products = await Product.getCollection()
-      .find({ $text: { $search: q } })
-      .toArray();
+    const products = await Product.getCollection().find({
+      $or: [
+        { name: { $regex: q, $options: "i" } },      //(case insensitive)
+        { category: { $regex: q, $options: "i" } },
+        { tags: { $in: [new RegExp(q, "i")] } }      
+      ]
+    }).toArray();
 
     res.json(products);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
-
 
 
 
