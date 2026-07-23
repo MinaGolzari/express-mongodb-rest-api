@@ -2,26 +2,42 @@ const Product = require('../models/Product');
 const AppError = require("../errors/AppError");
 const asyncHandler = require('../middlewares/asyncHandler');
 const ApiResponse = require('../utils/apiResponse');
+const { 
+  toProductDTO, 
+  toProductDTOList, 
+  ProductCreateDTO, 
+  ProductUpdateDTO 
+} = require('../dtos/productDTO');
 
 exports.getProducts = asyncHandler(async (req, res) => {
   const products = await Product.getAll();
-  return ApiResponse.success(res, products, "Products retrieved successfully");
+  const dtos = toProductDTOList(products);
+  return ApiResponse.success(res, dtos, "Products retrieved successfully");
 });
 
 exports.getProductById = asyncHandler(async (req, res) => {
   const product = await Product.getById(req.params.id);
   if (!product) throw new AppError("Product not found", 404);
-  return ApiResponse.success(res, product, "Product retrieved successfully");
+  
+  const dto = toProductDTO(product);
+  return ApiResponse.success(res, dto, "Product retrieved successfully");
 });
 
 exports.createProduct = asyncHandler(async (req, res) => {
-  const result = await Product.create(req.body);
-  return ApiResponse.success(res, { id: result.insertedId }, "Product created successfully", 201);
+  const createDto = new ProductCreateDTO(req.body);
+  const result = await Product.create(createDto);
+  
+  return ApiResponse.success(res, { 
+    id: result.insertedId 
+  }, "Product created successfully", 201);
 });
 
 exports.updateProduct = asyncHandler(async (req, res) => {
-  const result = await Product.update(req.params.id, req.body);
+  const updateDto = new ProductUpdateDTO(req.body);
+  const result = await Product.update(req.params.id, updateDto);
+  
   if (result.matchedCount === 0) throw new AppError("Product not found", 404);
+  
   return ApiResponse.success(res, null, "Product updated successfully");
 });
 
@@ -90,13 +106,14 @@ exports.searchProducts = async (req, res) => {
       ]
     }).toArray();
 
-    return ApiResponse.success(res, products, "Search results");
+    const dtos = toProductDTOList(products);
+    return ApiResponse.success(res, dtos, "Search results");
   } catch (err) {
     return ApiResponse.error(res, err.message, 500);
   }
 };
 
-// Paginated Products (بهترین نسخه)
+// Paginated Products
 exports.getPaginatedProducts = async (req, res) => {
   try {
     const { 
@@ -148,7 +165,9 @@ exports.getPaginatedProducts = async (req, res) => {
       hasPrev: Number(page) > 1
     };
 
-    return ApiResponse.paginated(res, products, pagination, "Products fetched successfully");
+    const dtos = toProductDTOList(products);
+
+    return ApiResponse.paginated(res, dtos, pagination, "Products fetched successfully");
 
   } catch (err) {
     return ApiResponse.error(res, err.message, 500);
