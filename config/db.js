@@ -14,6 +14,9 @@ async function connectDB() {
     const createIndexes = require('./indexes');
     await createIndexes();
 
+    const seedProducts = require('../seeds/productSeed');
+    await seedProducts();
+
     return db;
   } catch (err) {
     console.error('❌ MongoDB connection error:', err);
