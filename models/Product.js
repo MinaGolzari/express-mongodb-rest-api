@@ -15,15 +15,29 @@ class Product {
   }
 
   static async create(productData) {
-    const result = await this.getCollection().insertOne(productData);
+    const now = new Date();
+    const doc = {
+      ...productData,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    const result = await this.getCollection().insertOne(doc);
     return result;
   }
 
   static async update(id, updateData) {
     const { ObjectId } = require('mongodb');
+    const now = new Date();
+
     const result = await this.getCollection().updateOne(
       { _id: new ObjectId(id) },
-      { $set: updateData }
+      { 
+        $set: { 
+          ...updateData,
+          updatedAt: now 
+        } 
+      }
     );
     return result;
   }
