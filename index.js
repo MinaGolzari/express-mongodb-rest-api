@@ -1,10 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
-const { connectDB } = require('./config/db');
-const errorHandler = require("./middlewares/errorHandler");
+const validateEnv = require('./config/validateEnv');
 
 dotenv.config();
+
+// Validate environment
+validateEnv();
+
+const { connectDB } = require('./config/db');
+const errorHandler = require("./middlewares/errorHandler");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
